@@ -1,0 +1,31 @@
+=== Preparar disco 0.24 (probar24-disco.py) ===
+03:11:38 Menu 0.24 abierto
+03:11:40 Pantalla Preparar disco abierta
+03:11:40 Preparando disco...
+03:11:47 Disco preparado (UI:DISCO_OK)
+03:11:48 Fin QEMU 0
+Superbloque p3: ext4 OK, etiqueta MACBOOT
+--- Disco de prueba (4 GiB, GPT, p1 ESP, p2 ext4 ubuntu con 40 MB de datos) ---
+ 1      1,00MiB  65,0MiB  64,0MiB                       ESP      arranque, esp
+ 2      65,0MiB  2285MiB  2220MiB  ext4                 ubuntu
+ 3      2285MiB  4096MiB  1811MiB  ext4                 MACBOOT
+PRUEBA_24_DISCO_OK: particion MACBOOT creada y Ubuntu reducido
+
+=== Cancelar y error sin disco 0.24 (probar24-error.py) ===
+03:12:05 Preparar disco abierto; probando Cancelar
+03:12:05 Cancelar volvio al menu; probando error sin disco
+03:12:07 Pantalla de error mostrada
+03:12:08 Fin QEMU 0
+PRUEBA_24_ERROR_OK: cancelar y error sin disco funcionan
+
+=== Correccion de pantalla ===
+La primera UI de cada arranque quedaba oculta porque la consola VGA seguia en modo texto.
+ui.c fuerza ahora un modeset del framebuffer (FBIOPUT_VSCREENINFO con FB_ACTIVATE_FORCE) y
+escribe con mmap; el menu, el asistente y las pantallas de disco se ven desde el primer paso.
+
+Capturas en docs/capturas-instalador-24/ (00-menu-principal, 01-preparar-disco,
+02-progreso, 03-disco-preparado, 04-error).
+
+=== Regresion flujo principal 0.24 ===
+Menu -> clic Instalar macOS -> pantalla de texto de red (INST:RED) -> opcion 2 Ubuntu (INST:NAT_OK)
+-> UI:MODO:FLUJO / UI:DESCARGA visible en framebuffer (captura 05-descarga-regresion.png).

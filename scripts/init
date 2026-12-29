@@ -20,6 +20,7 @@ while true; do
  case "$rc" in
   0) /bin/instalador ;;
   1) /bin/instalador revisar ;;
+  2) /bin/ui disco ;;
   4) poweroff -f ;;
   *) sleep 1 ;;
  esac

@@ -14,6 +14,8 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/wait.h>
+#include <sys/mman.h>
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <linux/input-event-codes.h>
@@ -41,11 +43,12 @@
 #define C_RING 0xFF0b57c2u
 
 enum {
- S_DESCARGA, S_DESCARGA_ERR, S_LISTO, S_PROGRESO, S_OK, S_ERROR, S_SIGUIENTE, S_SIN_MEDIO, S_MENU
+ S_DESCARGA, S_DESCARGA_ERR, S_LISTO, S_PROGRESO, S_OK, S_ERROR, S_SIGUIENTE, S_SIN_MEDIO, S_MENU,
+ S_DISCO_CONF, S_DISCO_PROG, S_DISCO_OK, S_DISCO_ERR
 };
 struct Rect { int x, y, w, h; };
-static const struct Rect menu_rects[3] = {
- {220, 360, 360, 50}, {220, 422, 360, 50}, {220, 484, 360, 50}
+static const struct Rect menu_rects[4] = {
+ {220, 318, 360, 46}, {220, 372, 360, 46}, {220, 426, 360, 46}, {220, 480, 360, 46}
 };
 static int menu_mode = 0;
 
@@ -53,6 +56,7 @@ static uint32_t base[UI_W * UI_H];
 static uint32_t canvas[UI_W * UI_H];
 static int fb_fd = -1;
 static int fb_w, fb_h, fb_cw, fb_ch, fb_offx, fb_offy, fb_pitch;
+static unsigned char *fb_map = NULL;
 static int state = S_DESCARGA;
 static int focus = 0;
 static int dirty = 1;
@@ -148,11 +152,20 @@ static const char *asset_name(int s) {
   case S_ERROR: return "error";
   case S_SIGUIENTE: return "siguiente";
   case S_MENU: return "inicio";
+  case S_DISCO_CONF: return "disco_conf";
+  case S_DISCO_PROG: return "disco_progreso";
+  case S_DISCO_OK: return "disco_ok";
+  case S_DISCO_ERR: return "disco_error";
   default: return "sin_medio";
  }
 }
 static int has_secondary(int s) {
- return !(s == S_PROGRESO || s == S_SIN_MEDIO || s == S_MENU);
+ return !(s == S_PROGRESO || s == S_SIN_MEDIO || s == S_MENU || s == S_DISCO_PROG || s == S_DISCO_OK);
+}
+static int buttons_count(int s) {
+ if (menu_mode) return 4;
+ if (s == S_DISCO_PROG) return 0;
+ return has_secondary(s) ? 2 : 1;
 }
 static void state_marker(int s) {
  const char *m = "LISTO";
@@ -166,6 +179,10 @@ static void state_marker(int s) {
   case S_SIGUIENTE: m = "SIGUIENTE"; break;
   case S_SIN_MEDIO: m = "SIN_MEDIO"; break;
   case S_MENU: m = "MENU"; break;
+  case S_DISCO_CONF: m = "DISCO_CONF"; break;
+  case S_DISCO_PROG: m = "DISCO_PROGRESO"; break;
+  case S_DISCO_OK: m = "DISCO_OK"; break;
+  case S_DISCO_ERR: m = "DISCO_ERROR"; break;
  }
  mark(m);
 }
@@ -319,14 +336,38 @@ static void verify_step(void) {
 }
 
 /* ---- acciones de botones ---- */
+static pid_t disco_pid = -1;
+static int disco_lanzar(void) {
+ mark("DISCO_INICIO");
+ pid_t p = fork();
+ if (p < 0) return -1;
+ if (p == 0) {
+  int fd = open("/run/disco.log", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
+  execl("/bin/preparar-disco", "preparar-disco", (char *)NULL);
+  _exit(127);
+ }
+ disco_pid = p;
+ return 0;
+}
+static void disco_poll(void) {
+ if (disco_pid <= 0) return;
+ int st; pid_t r = waitpid(disco_pid, &st, WNOHANG);
+ if (r == disco_pid) {
+  disco_pid = -1;
+  if (WIFEXITED(st) && WEXITSTATUS(st) == 0) enter_state(S_DISCO_OK);
+  else enter_state(S_DISCO_ERR);
+ }
+}
 static int hit_button(double ux, double uy) {
  if (menu_mode) {
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 4; i++) {
    const struct Rect *r = &menu_rects[i];
    if (ux >= r->x && ux <= r->x + r->w && uy >= r->y && uy <= r->y + r->h) return i;
   }
   return -1;
  }
+ if (buttons_count(state) == 0) return -1;
  if (uy < UIB_Y || uy > UIB_Y + UIB_H) return -1;
  if (ux >= UIB_PRI_X && ux <= UIB_PRI_X + UIB_PRI_W) return 0;
  if (has_secondary(state) && ux >= UIB_SEC_X && ux <= UIB_SEC_X + UIB_SEC_W) return 1;
@@ -337,6 +378,7 @@ static void activate(int btn) {
   mark("CLICK");
   if (btn == 0) { mark("ELEGIR:INSTALAR"); finish(0); }
   else if (btn == 1) { mark("ELEGIR:VERIFICAR"); finish(1); }
+  else if (btn == 2) { mark("ELEGIR:PREPARAR"); finish(2); }
   else { mark("ELEGIR:APAGAR"); finish(4); }
   return;
  }
@@ -376,6 +418,23 @@ static void activate(int btn) {
   case S_SIN_MEDIO:
    mark("FIN"); finish(0);
    break;
+  case S_DISCO_CONF:
+   if (btn == 0) {
+    if (disco_lanzar() == 0) enter_state(S_DISCO_PROG);
+    else enter_state(S_DISCO_ERR);
+   } else { mark("VOLVER"); finish(0); }
+   break;
+  case S_DISCO_OK:
+   mark("VOLVER"); finish(0);
+   break;
+  case S_DISCO_ERR:
+   if (btn == 0) {
+    if (disco_lanzar() == 0) enter_state(S_DISCO_PROG);
+    else enter_state(S_DISCO_ERR);
+   } else { mark("VOLVER"); finish(0); }
+   break;
+  case S_DISCO_PROG:
+   break;
  }
 }
 static void escape_action(void) {
@@ -392,6 +451,12 @@ static void escape_action(void) {
    enter_state(S_LISTO); break;
   case S_SIN_MEDIO:
    mark("FIN"); finish(0); break;
+  case S_DISCO_CONF:
+  case S_DISCO_OK:
+  case S_DISCO_ERR:
+   mark("VOLVER"); finish(0); break;
+  case S_DISCO_PROG:
+   break;
  }
 }
 /* ---- teclado y puntero (evdev) ---- */
@@ -460,17 +525,16 @@ static void pointer_moved(void) {
 static void handle_key(int code) {
  if (code == KEY_LEFT || code == KEY_RIGHT || code == KEY_UP || code == KEY_DOWN || code == KEY_TAB) {
   if (menu_mode) {
-   if (code == KEY_UP || code == KEY_LEFT) focus = (focus + 2) % 3;
-   else focus = (focus + 1) % 3;
+   if (code == KEY_UP || code == KEY_LEFT) focus = (focus + 3) % 4;
+   else focus = (focus + 1) % 4;
    mark_focus();
-  } else if (has_secondary(state)) {
+  } else if (buttons_count(state) == 2) {
    focus = focus ? 0 : 1;
    mark_focus();
   }
   dirty = 1;
  } else if (code == KEY_ENTER || code == KEY_KPENTER || code == KEY_SPACE) {
-  int b = focus; if (!menu_mode && !has_secondary(state)) b = 0;
-  activate(b);
+  if (buttons_count(state) > 0) activate(focus);
  } else if (code == KEY_ESC) {
   if (!menu_mode) escape_action();
  }
@@ -539,6 +603,11 @@ static int fb_init(void) {
  struct fb_var_screeninfo v; struct fb_fix_screeninfo s;
  if (ioctl(fb_fd, FBIOGET_VSCREENINFO, &v) || ioctl(fb_fd, FBIOGET_FSCREENINFO, &s) || v.bits_per_pixel != 32) return -1;
  fb_w = (int)v.xres; fb_h = (int)v.yres; fb_pitch = (int)s.line_length;
+ v.activate = FB_ACTIVATE_NOW | FB_ACTIVATE_FORCE;
+ ioctl(fb_fd, FBIOPUT_VSCREENINFO, &v);
+ fb_map = mmap(NULL, (size_t)s.smem_len ? (size_t)s.smem_len : (size_t)fb_pitch * (size_t)fb_h,
+               PROT_READ | PROT_WRITE, MAP_SHARED, fb_fd, 0);
+ if (fb_map == MAP_FAILED) { fb_map = NULL; return -1; }
  fb_cw = fb_w * 3 > fb_h * 4 ? fb_h * 4 / 3 : fb_w;
  fb_ch = fb_cw * 3 / 4;
  fb_offx = (fb_w - fb_cw) / 2;
@@ -546,7 +615,7 @@ static int fb_init(void) {
  return 0;
 }
 static void fb_blit(void) {
- if (fb_fd < 0) return;
+ if (fb_fd < 0 || !fb_map) return;
  static uint32_t *row = NULL;
  if (!row) row = malloc((size_t)fb_w * 4);
  if (!row) return;
@@ -562,7 +631,7 @@ static void fb_blit(void) {
     row[x] = canvas[sy * UI_W + sx];
    } else row[x] = 0xFFf6f7faU;
   }
-  pwrite(fb_fd, row, (size_t)fb_w * 4, (off_t)y * fb_pitch);
+  memcpy(fb_map + (size_t)y * (size_t)fb_pitch, row, (size_t)fb_w * 4);
  }
 }
 static int load_asset(int s) {
@@ -584,21 +653,31 @@ static int load_asset(int s) {
 static void render(void) {
  if (load_asset(state) != 0) return;
  memcpy(canvas, base, sizeof canvas);
- if (state == S_DESCARGA || state == S_PROGRESO) {
-  double f = state == S_DESCARGA ? dl_progress : progress;
+ if (state == S_DESCARGA || state == S_PROGRESO || state == S_DISCO_PROG) {
+  double f;
+  if (state == S_DESCARGA) f = dl_progress;
+  else if (state == S_PROGRESO) f = progress;
+  else {
+   int v = 0; FILE *pf = fopen("/run/disco.estado", "r");
+   if (pf) { if (fscanf(pf, "%d", &v) != 1) v = 0; fclose(pf); }
+   if (v < 0) v = 0; if (v > 100) v = 100;
+   f = v / 100.0;
+  }
   if (f < 0) f = 0; if (f > 1) f = 1;
   int w = (int)(BAR_W * f + 0.5);
   if (w > 0) fill_rect(BAR_X, BAR_Y, BAR_X + w - 1, BAR_Y + BAR_H - 1, C_BLUE);
   draw_percent(400, 469, (int)(f * 100 + 0.5), C_BLUE);
  }
- if (menu_mode) {
-  const struct Rect *r = &menu_rects[focus];
-  rect_border(r->x - 4, r->y - 4, r->x + r->w + 3, r->y + r->h + 3, 3, C_RING);
- } else {
-  int bx, bw;
-  if (focus == 0) { bx = UIB_PRI_X; bw = UIB_PRI_W; }
-  else { bx = UIB_SEC_X; bw = UIB_SEC_W; }
-  rect_border(bx - 4, UIB_Y - 4, bx + bw + 3, UIB_Y + UIB_H + 3, 3, C_RING);
+ if (buttons_count(state) > 0) {
+  if (menu_mode) {
+   const struct Rect *r = &menu_rects[focus];
+   rect_border(r->x - 4, r->y - 4, r->x + r->w + 3, r->y + r->h + 3, 3, C_RING);
+  } else {
+   int bx, bw;
+   if (focus == 0 || buttons_count(state) == 1) { bx = UIB_PRI_X; bw = UIB_PRI_W; }
+   else { bx = UIB_SEC_X; bw = UIB_SEC_W; }
+   rect_border(bx - 4, UIB_Y - 4, bx + bw + 3, UIB_Y + UIB_H + 3, 3, C_RING);
+  }
  }
  draw_cursor((int)mouse_x, (int)mouse_y);
  fb_blit();
@@ -611,6 +690,7 @@ static long ms_between(struct timespec *a, struct timespec *b) {
 
 int main(int argc, char **argv) {
  int revisar = (argc > 1 && strcmp(argv[1], "revisar") == 0);
+ int disco_mode = (argc > 1 && strcmp(argv[1], "disco") == 0);
  menu_mode = (argc > 1 && strcmp(argv[1], "menu") == 0);
  if (fb_init() != 0) return 1;
  add_inputs();
@@ -618,6 +698,9 @@ int main(int argc, char **argv) {
  if (menu_mode) {
   mark("MODO:MENU");
   enter_state(S_MENU);
+ } else if (disco_mode) {
+  mark("MODO:DISCO");
+  enter_state(S_DISCO_CONF);
  } else {
   mark(revisar ? "MODO:REVISAR" : "MODO:FLUJO");
   int hay = (find_medium(dev, sizeof dev) == 0);
@@ -628,6 +711,7 @@ int main(int argc, char **argv) {
  while (running) {
   struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now);
   if (state == S_PROGRESO) verify_step();
+  if (state == S_DISCO_PROG) { disco_poll(); dirty = 1; }
   if (state == S_DESCARGA && ms_between(&last_media, &now) >= 300) {
    last_media = now;
    if (find_medium(dev, sizeof dev) == 0) enter_state(S_LISTO);
@@ -642,7 +726,7 @@ int main(int argc, char **argv) {
   if (dirty) {
    clock_gettime(CLOCK_MONOTONIC, &now);
    long ms = ms_between(&last_draw, &now);
-   if (state != S_PROGRESO || ms >= 50) {
+   if ((state != S_PROGRESO && state != S_DISCO_PROG) || ms >= 50) {
     render();
     last_draw = now;
    }

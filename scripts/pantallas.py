@@ -46,21 +46,54 @@ d=ImageDraw.Draw(im)
 def mt(x,y,s,size=16,color=ink,bold=False,anchor='mm'):
  d.text((x,y),s,font=font(size,bold),anchor=anchor,fill=color)
 mt(38,36,'MacBoot',21,bold=True,anchor='lm')
-mt(760,36,'Preparación de macOS    /    0.23',14,'#52586a',anchor='rm')
-icon=make_icon(130)
-im.paste(icon,(335,105),icon)
-mt(400,270,'Preparar macOS Tahoe',30,bold=True)
-mt(400,308,'Elige una opción. Puedes usar el ratón o el teclado.',16,muted)
-for y,label,estilo in [(360,'Instalar macOS','blue'),(422,'Verificar paquete de Apple','outline'),(484,'Apagar','outline')]:
+mt(760,36,'Preparación de macOS    /    0.24',14,'#52586a',anchor='rm')
+icon=make_icon(112)
+im.paste(icon,(344,86),icon)
+mt(400,238,'Preparar macOS Tahoe',29,bold=True)
+mt(400,274,'Elige una opción. Puedes usar el ratón o el teclado.',15,muted)
+for y,label,estilo in [(318,'Instalar macOS','blue'),(372,'Verificar paquete de Apple','outline'),(426,'Preparar disco','outline'),(480,'Apagar','outline')]:
  if estilo=='blue':
-  d.rounded_rectangle((220,y,580,y+50),13,fill=blue)
-  mt(400,y+25,label,17,'white',True)
+  d.rounded_rectangle((220,y,580,y+46),12,fill=blue)
+  mt(400,y+23,label,16,'white',True)
  else:
-  d.rounded_rectangle((220,y,580,y+50),13,fill='white',outline='#cfd6e2',width=2)
-  mt(400,y+25,label,17,ink,True)
-mt(400,566,'Flechas o Tab: mover   ·   Enter: aceptar   ·   Ratón: clic',11,muted)
+  d.rounded_rectangle((220,y,580,y+46),12,fill='white',outline='#cfd6e2',width=2)
+  mt(400,y+23,label,16,ink,True)
+mt(400,560,'Flechas o Tab: mover   ·   Enter: aceptar   ·   Ratón: clic',11,muted)
 (dest/'inicio').write_bytes(im.tobytes('raw','BGRX'))
-im.save('../MacBoot-023-menu.png')
+im.save('../MacBoot-024-menu.png')
+
+# --- pantallas de preparación de disco ---
+disk_screens=[
+ ('disco_conf','Preparar disco',['Se reducirá la partición de Ubuntu para liberar hasta 300 GB','y se creará una partición MacBoot. Ubuntu seguirá arrancando igual.'],'Preparar disco','Cancelar',False),
+ ('disco_progreso','Preparando disco',['Comprobando y redimensionando las particiones.','No apagues el equipo.'],None,None,True),
+ ('disco_ok','Disco preparado',['La partición MacBoot se creó correctamente.','Ubuntu conserva sus datos y su arranque.'],'Volver al inicio',None,False),
+ ('disco_error','No se pudo preparar el disco',['Comprueba que el disco interno tenga Ubuntu','y vuelve a intentarlo.'],'Reintentar','Volver',False),
+]
+for key,title,lines,primary,secondary,progress in disk_screens:
+ im=Image.new('RGB',(800,600),'#f6f7fa')
+ d=ImageDraw.Draw(im)
+ def text(x,y,s,size=16,color=ink,bold=False,anchor='mm'):
+  d.text((x,y),s,font=font(size,bold),anchor=anchor,fill=color)
+ text(38,36,'MacBoot',21,bold=True,anchor='lm')
+ text(760,36,'Preparar disco    /    0.24',14,'#52586a',anchor='rm')
+ icon=make_icon(136)
+ im.paste(icon,(332,88),icon)
+ text(400,315 if progress else 296,title,30,bold=True)
+ y0=356 if progress else 344
+ for i,line in enumerate(lines):
+  text(400,y0+i*28,line,17,muted)
+ if progress:
+  d.rounded_rectangle((180,438,620,458),10,'#d9dfe8')
+ else:
+  d.line((0,490,800,490),'#dadee8')
+  text(400,585,'Tab o flechas: mover   ·   Enter: aceptar   ·   Esc: volver',10,'#5b6475')
+  if secondary:
+   d.rounded_rectangle((291,521,511,569),13,fill='white',outline='#cfd6e2',width=2)
+   text(401,545,secondary,16,ink,True)
+  if primary:
+   d.rounded_rectangle((531,521,765,569),13,fill=blue)
+   text(648,545,primary,16,'white',True)
+ (dest/key).write_bytes(im.tobytes('raw','BGRX'))
 
 # --- pantallas del asistente ---
 screens=[
@@ -79,7 +112,7 @@ for key,title,description,stage,primary,secondary,progress,pstyle in screens:
  def text(x,y,s,size=16,color=ink,bold=False,anchor='mm'):
   d.text((x,y),s,font=font(size,bold),anchor=anchor,fill=color)
  text(38,36,'MacBoot',21,bold=True,anchor='lm')
- text(760,36,'Preparación de macOS    /    0.23',14,'#52586a',anchor='rm')
+ text(760,36,'Preparación de macOS    /    0.24',14,'#52586a',anchor='rm')
  for i,s in enumerate(['Descarga','Verificación','Resultado','Arranque']):
   x=138+i*174
   if i<3:d.line((x+65,91,x+110,91),'#d2d8e1',2)

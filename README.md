@@ -1,4 +1,4 @@
-# MacBoot 0.23 · Menú gráfico y selección sencilla en QEMU
+# MacBoot 0.24 · Preparar disco desde el instalador (300 GB)
 
 Repositorio: https://github.com/cnastares/MacBoot · Descargas y artefactos: https://github.com/cnastares/MacBoot/releases
 
@@ -220,6 +220,28 @@ Sigue pendiente el paso real de crear el medio de arranque e instalar macOS; la 
 - **Pruebas 0.23 en QEMU/KVM:** `probar23.py` (menú gráfico con flechas y ratón, clic en Instalar, red con flecha + Enter, flujo interactivo completo y clic en Apagar), `probar23-errores.py` (descarga interrumpida y medio inválido), `probar23-wifi.py` (Wi-Fi virtual con número 3 y clave) y `probar23-revisar.py` (opción Verificar paquete). Ver `docs/ensayo-23.txt` y `docs/capturas-instalador-23/`.
 
 El paso de red sigue siendo una pantalla de texto con teclado (sin ratón); pasarlo también al framebuffer es el siguiente trabajo de interfaz. La descarga continúa dependiendo de Ubuntu y el arranque/instalación de macOS sigue pendiente.
+
+## 0.24 · Preparar disco desde el instalador
+
+- **Nuevo botón «Preparar disco» en el menú principal:** el menú gráfico pasa a cuatro botones (Instalar macOS, Verificar paquete de Apple, Preparar disco y Apagar) y `init` lanza `/bin/ui disco`.
+- **Pantallas gráficas nuevas:** confirmación con la explicación de lo que se va a hacer (Cancelar / Preparar disco), progreso con barra y porcentaje, «Disco preparado» con Volver al inicio y «No se pudo preparar el disco» con Reintentar / Volver. Todas se manejan con ratón o flechas/Tab + Enter/Espacio; Esc vuelve cuando hay botones.
+- **Preparación automática y segura (`scripts/preparar-disco`):** localiza el disco interno GPT con la partición ext4 más grande no montada (ignora discos extraíbles y la ISO), rechaza discos sin GPT o que ya tengan una partición `MACBOOT`, calcula el tamaño mínimo con `resize2fs -P`, reserva 2 GiB de margen y recorta hasta 300 GiB del final de Ubuntu. Ejecuta `e2fsck -f -y`, reduce ext4, encoge la partición con `sgdisk` conservando GUID, nombre y tipo, amplía/ajusta ext4, crea la partición siguiente `MACBOOT` y la formatea ext4 con `mke2fs` real incluido en la ISO. Nunca toca discos externos, EFI ni particiones montadas.
+- **Corrección de pantalla:** la primera interfaz de cada arranque quedaba oculta porque el framebuffer seguía en modo texto VGA. `ui.c` fuerza ahora un modeset (`FBIOPUT_VSCREENINFO` con `FB_ACTIVATE_FORCE`) y escribe con `mmap`, por lo que el menú y el asistente se ven desde el primer paso.
+- **Pruebas QEMU/KVM:** `probar24-disco.py` con un disco virtual GPT de 4 GiB (ESP + ext4 con 40 MB de datos): el menú abre, se pulsa Preparar disco, se confirma, la barra avanza y al terminar Ubuntu queda en 2220 MiB, se crea `MACBOOT` ext4 de 1811 MiB (etiqueta y superbloque ext4 verificados) y se vuelve al menú para apagar. `probar24-error.py`: Cancelar regresa al menú y, sin disco interno válido, aparece la pantalla de error y Volver regresa al menú. Ver `docs/ensayo-24.txt` y `docs/capturas-instalador-24/`.
+
+Capturas de la 0.24:
+
+![Menú principal 0.24](docs/capturas-instalador-24/00-menu-principal.png)
+
+![Preparar disco](docs/capturas-instalador-24/01-preparar-disco.png)
+
+![Progreso de preparación](docs/capturas-instalador-24/02-progreso.png)
+
+![Disco preparado](docs/capturas-instalador-24/03-disco-preparado.png)
+
+![Error al preparar disco](docs/capturas-instalador-24/04-error.png)
+
+El recorte es adaptativo: en el disco virtual de 4 GiB se recorta lo máximo posible dejando 2 GiB de margen; en el portátil (476 GiB con ~390 GiB libres) el objetivo es liberar 300 GB. La operación sobre el NVMe real del portátil debe hacerse arrancando la ISO 0.24 desde USB y usando este botón; no se ha ejecutado todavía sobre el disco físico.
 
 ## Instalación real de macOS Tahoe en QEMU (29 dic 2026)
 

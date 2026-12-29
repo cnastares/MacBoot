@@ -2,9 +2,10 @@
 
 ## Qué puede probarse hoy
 
-La versión 0.23 integra en la ISO un **menú principal gráfico** y un asistente interactivo en el framebuffer (800×600 escalado al modo VGA) para preparar macOS Tahoe 26.7.5:
+La versión 0.24 integra en la ISO un **menú principal gráfico** y un asistente interactivo en el framebuffer (800×600 escalado al modo VGA) para preparar macOS Tahoe 26.7.5:
 
-- El menú principal es gráfico (`ui menu`): **Instalar macOS**, **Verificar paquete de Apple** y **Apagar**, con flechas/Tab + Enter/Espacio o ratón (hover y clic). No se escriben letras.
+- El menú principal es gráfico (`ui menu`): **Instalar macOS**, **Verificar paquete de Apple**, **Preparar disco** y **Apagar**, con flechas/Tab + Enter/Espacio o ratón (hover y clic). No se escriben letras.
+- **Preparar disco (0.24):** pantalla gráfica de confirmación (Cancelar / Preparar disco), progreso con barra y porcentaje, resultado «Disco preparado» y error con Reintentar / Volver. Localiza el disco interno GPT con la partición ext4 más grande no montada, reduce Ubuntu conservando GUID/nombre y crea una partición `MACBOOT` ext4 (hasta 300 GB, con 2 GiB de margen de seguridad). Ignora discos extraíbles, EFI y particiones montadas; si no hay un disco válido muestra el error sin modificar nada.
 - El paso 1 (red) es una pantalla de texto con teclado: fila resaltada en azul, flechas arriba/abajo o Tab para mover, **Enter o número 1–9 para elegir directamente**, Esc para volver y Q para salir. Opciones: conexión de Ubuntu, Wi-Fi física o Wi-Fi virtual de laboratorio (MacBootLab, clave PruebaLocal090).
 - Los pasos gráficos son ahora interactivos con teclado y ratón/touchpad:
   - **Tab/flechas** mueven el foco entre botones; **Enter/Espacio** activan el botón enfocado; **Esc** vuelve al paso anterior; el **ratón** mueve el cursor, resalta el botón bajo el puntero y hace clic.

@@ -178,3 +178,14 @@ La repetición con dos vCPU se detuvo tras otra espera en firmware de más de 50
 - [ ] Borrar el disco de 80 GB como APFS y ejecutar «Reinstall macOS Tahoe»; completar descarga, instalación y Asistente de Configuración.
 - [ ] Integrar este motor (reims-util/reims-ctl) dentro del flujo del ISO MacBoot y sustituir la descarga/verificación de laboratorio por la instalación real.
 - [ ] Habilitar aceleración `reims-vgpu` cuando el host use kernel ≥7.2 (hoy VMware SVGA por software).
+
+## 0.24 · Preparar disco desde el instalador
+
+- [x] Añadir el cuarto botón «Preparar disco» al menú gráfico y el modo `ui disco` en `init`, con códigos de salida 2 para abrirlo.
+- [x] Generar pantallas gráficas `disco_conf`, `disco_progreso`, `disco_ok` y `disco_error` en `pantallas.py` con botones primario/secundario, barra y porcentaje en vivo.
+- [x] Implementar `scripts/preparar-disco`: detección del disco interno GPT con mayor ext4 no montado, comprobación de GPT y de `MACBOOT` existente, cálculo con `resize2fs -P`, margen de 2 GiB, objetivo de 300 GiB, reducción de ext4, `sgdisk` conservando GUID/nombre/tipo, `partprobe`, ajuste ext4, creación y formateo ext4 `MACBOOT` con `mke2fs` real incluido en la ISO.
+- [x] Incluir herramientas reales de particionado y `mke2fs` en `/usr/sbin` de la initramfs y corregir la llamada a BusyBox.
+- [x] Corregir la primera pantalla negra en QEMU forzando modeset del framebuffer (`FB_ACTIVATE_FORCE`) y escribiendo con `mmap`.
+- [x] Pruebas QEMU/KVM 0.24: `probar24-disco.py` (disco virtual de 4 GiB: reducción de Ubuntu a 2220 MiB, creación de `MACBOOT` ext4 de 1811 MiB y vuelta al menú) y `probar24-error.py` (Cancelar y error sin disco válido). Ver `docs/ensayo-24.txt` y `docs/capturas-instalador-24/`.
+- [ ] Ejecutar «Preparar disco» sobre el NVMe real del portátil arrancando la ISO 0.24 desde USB y confirmar que Ubuntu arranca después.
+- [ ] Llevar la selección de red y la contraseña Wi-Fi al UI gráfico con ratón; crear el medio de arranque y completar la instalación de macOS.

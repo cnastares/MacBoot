@@ -1,0 +1,127 @@
+#!/bin/sh
+PATH=/usr/sbin:/sbin:/bin:/usr/bin
+export PATH
+LC_ALL=C
+export LC_ALL
+umask 077
+
+log() {
+ echo "$*"
+ echo "DISCO:$*" >/dev/ttyS0 2>/dev/null || true
+}
+fallo() {
+ log "ERROR: $*"
+ exit 1
+}
+estado() {
+ echo "$1" >/run/disco.estado 2>/dev/null || true
+}
+
+estado 2
+
+# Localizar el disco interno con la partición ext4 más grande (Ubuntu).
+DISCO=""; PART=""; PARTNUM=""; PDIR=""; BEST=0
+for sysd in /sys/block/*; do
+ nombre=${sysd##*/}
+ case "$nombre" in
+  loop*|ram*|sr*|zram*|dm-*|md*|mtdblock*|nbd*) continue ;;
+ esac
+ [ -f "$sysd/removable" ] && [ "$(cat "$sysd/removable" 2>/dev/null)" = "1" ] && continue
+ for pdir in /sys/block/$nombre/${nombre}*; do
+  [ -d "$pdir" ] || continue
+  [ -f "$pdir/partition" ] || continue
+  pname=${pdir##*/}
+  grep -q "^/dev/$pname " /proc/mounts && continue
+  tipo=$(blkid -p -o value -s TYPE "/dev/$pname" 2>/dev/null || true)
+  [ "$tipo" = "ext4" ] || continue
+  tam=$(cat "$pdir/size" 2>/dev/null || echo 0)
+  if [ "$tam" -gt "$BEST" ]; then
+   BEST=$tam; DISCO=/dev/$nombre; PART=/dev/$pname; PARTNUM=$(cat "$pdir/partition"); PDIR=$pdir
+  fi
+ done
+done
+[ -n "$DISCO" ] || fallo "No se encontró una partición ext4 de Ubuntu en un disco interno."
+DISCO_NOMBRE=${DISCO##*/}
+
+# Comprobar que el disco usa GPT y que no existe ya una partición MACBOOT.
+sgdisk -p "$DISCO" >/tmp/disco-gpt.log 2>&1 || fallo "El disco $DISCO no usa GPT."
+MAXNUM=0
+for pdir in /sys/block/$DISCO_NOMBRE/${DISCO_NOMBRE}*; do
+ [ -d "$pdir" ] || continue
+ [ -f "$pdir/partition" ] || continue
+ pname=${pdir##*/}
+ pnum=$(cat "$pdir/partition")
+ [ "$pnum" -gt "$MAXNUM" ] && MAXNUM=$pnum
+ lab=$(blkid -p -o value -s LABEL "/dev/$pname" 2>/dev/null || true)
+ [ "$lab" = "MACBOOT" ] && fallo "Ya existe una partición MACBOOT en $DISCO."
+done
+NEWNUM=$((MAXNUM + 1))
+
+OLD_START=$(cat "$PDIR/start")
+OLD_SIZE=$(cat "$PDIR/size")
+OLD_BYTES=$((OLD_SIZE * 512))
+
+# Tamaño mínimo del sistema de archivos ext4.
+MIN_BLOCKS=$(resize2fs -P "$PART" 2>/dev/null | awk '/minimum size/{print $NF}')
+[ -n "$MIN_BLOCKS" ] || fallo "No se pudo calcular el tamaño mínimo de $PART."
+BLOCK_SIZE=$(dumpe2fs -h "$PART" 2>/dev/null | awk -F: '/^Block size:/{gsub(/[ \t]/,"",$2);print $2}')
+[ -n "$BLOCK_SIZE" ] || BLOCK_SIZE=4096
+MIN_BYTES=$((MIN_BLOCKS * BLOCK_SIZE))
+MARGEN=$((2 * 1024 * 1024 * 1024))
+DESEADO=$((300 * 1024 * 1024 * 1024))
+[ "$OLD_BYTES" -gt $((MIN_BYTES + MARGEN)) ] || fallo "No hay espacio suficiente para reducir Ubuntu con seguridad."
+MAX_RECORTE=$((OLD_BYTES - MIN_BYTES - MARGEN))
+RECORTE=$DESEADO
+[ "$RECORTE" -gt "$MAX_RECORTE" ] && RECORTE=$MAX_RECORTE
+RECORTE_SEC=$((RECORTE / 512 / 2048 * 2048))
+[ "$RECORTE_SEC" -ge 524288 ] || fallo "Espacio libre insuficiente para crear la partición MacBoot."
+
+NEW_SIZE=$((OLD_SIZE - RECORTE_SEC))
+NEW_END=$((OLD_START + NEW_SIZE - 1))
+NEW_START=$((NEW_END + 1))
+FS_MIB=$((NEW_SIZE * 512 / 1048576 - 16))
+[ "$FS_MIB" -gt 0 ] || fallo "Tamaño de destino no válido."
+log "Reduciendo $PART y creando partición MACBOOT de $((RECORTE_SEC * 512 / 1024 / 1024)) MiB en $DISCO"
+
+estado 10
+e2fsck -f -y "$PART" >/tmp/disco-e2fsck.log 2>&1
+rc=$?
+[ "$rc" -le 1 ] || fallo "e2fsck detectó errores que requieren reparación manual (código $rc)."
+
+estado 30
+resize2fs "$PART" "${FS_MIB}M" >/tmp/disco-resize.log 2>&1 || fallo "No se pudo reducir el sistema de archivos ext4."
+
+estado 55
+PART_GUID=$(sgdisk -i "$PARTNUM" "$DISCO" 2>/dev/null | awk '/Partition unique GUID:/{print $4}')
+PART_NAME=$(sgdisk -i "$PARTNUM" "$DISCO" 2>/dev/null | sed -n "s/.*Partition name: '\(.*\)'.*/\1/p")
+[ -n "$PART_GUID" ] || fallo "No se pudo leer el GUID de la partición de Ubuntu."
+[ -n "$PART_NAME" ] || PART_NAME=ubuntu
+sgdisk -d "$PARTNUM" -n "${PARTNUM}:${OLD_START}:${NEW_END}" -t "${PARTNUM}:8300" -u "${PARTNUM}:${PART_GUID}" -c "${PARTNUM}:${PART_NAME}" "$DISCO" >/tmp/disco-resize-part.log 2>&1 || fallo "No se pudo encoger la partición de Ubuntu."
+partprobe "$DISCO" >/dev/null 2>&1 || true
+sleep 2
+
+estado 70
+resize2fs "$PART" >/tmp/disco-resize2.log 2>&1 || fallo "No se pudo ajustar ext4 a la nueva partición."
+
+estado 80
+sgdisk -n "${NEWNUM}:${NEW_START}:0" -t "${NEWNUM}:8300" -c "${NEWNUM}:MACBOOT" "$DISCO" >/tmp/disco-sgdisk.log 2>&1 || fallo "No se pudo crear la nueva partición."
+partprobe "$DISCO" >/dev/null 2>&1 || true
+sleep 2
+
+case "$DISCO_NOMBRE" in
+ nvme*|mmcblk*) NEWDEV="${DISCO}p${NEWNUM}" ;;
+ *) NEWDEV="${DISCO}${NEWNUM}" ;;
+esac
+
+i=0
+while [ ! -b "$NEWDEV" ] && [ "$i" -lt 10 ]; do sleep 1; i=$((i + 1)); done
+[ -b "$NEWDEV" ] || fallo "La partición nueva $NEWDEV no apareció."
+
+estado 90
+/usr/sbin/mke2fs -t ext4 -L MACBOOT "$NEWDEV" >/tmp/disco-mkfs.log 2>&1 || fallo "No se pudo formatear $NEWDEV como ext4."
+
+tipo=$(blkid -p -o value -s TYPE "$NEWDEV" 2>/dev/null || true)
+[ "$tipo" = "ext4" ] || fallo "La verificación de $NEWDEV falló."
+estado 100
+log "OK: $NEWDEV formateada como ext4 (MACBOOT); $PART ajustada."
+exit 0
