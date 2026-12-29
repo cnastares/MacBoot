@@ -1,0 +1,16 @@
+Escaneo Wi-Fi y red simulada OK
+Opcion invalida rechazada OK
+Clave incorrecta detectada OK
+WPA2, DHCP y repositorio OK
+Usuario invalido rechazado OK
+Confirmacion distinta rechazada OK
+Resumen listo OK
+Instalacion y descarga verificada OK
+--- Verificacion del disco destino ---
+e2fsck 1.47.2 (1-Jan-2025)
+e2fsck OK
+Configuracion, usuario y hash de contrasena OK
+Paquete macOS de laboratorio y SHA-256 OK
+--- Salida serial ---
+
+Seis casos del manifiesto superados. Se aceptó la muestra original y se rechazaron las modificaciones individuales de versión, arquitectura, nombre, tamaño y huella. grub-script-check validó la sintaxis de la entrada opcional. Pendiente verificar el arranque desde el menú físico.

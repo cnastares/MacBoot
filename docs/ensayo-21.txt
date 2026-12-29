@@ -1,0 +1,22 @@
+=== Flujo grafico 0.21 (probar21.py) ===
+Arrancando QEMU
+Menu de red abierto
+Red de Ubuntu conectada
+Medio Apple conectado en solo lectura
+Pantalla lista mostrada
+Paquete Apple verificado (INST:ok)
+Pantalla de siguiente paso mostrada
+Fin QEMU 0
+PRUEBA_21_OK: flujo grafico verificado en QEMU
+
+=== Wi-Fi virtual 0.21 (probar21-wifi.py) ===
+Lista Wi-Fi virtual mostrada
+Wi-Fi virtual conectado (INST:RED_OK)
+Fin QEMU 0
+PRUEBA_21_WIFI_OK: Wi-Fi virtual WPA2 y DHCP correctos
+
+=== Revision directa 0.21 (probar21-revisar.py) ===
+Revision directa abierta
+Revision directa verificada
+Fin QEMU 0
+PRUEBA_21_REVISAR_OK

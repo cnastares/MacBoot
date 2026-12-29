@@ -1,0 +1,19 @@
+MacBoot 0.4 · Diagnóstico local de solo lectura
+[REVISAR] Kernel 7.0.0-56-generic (mínimo estable 7.2)
+RAM total 14.45 GiB, disponible 4.82 GiB, paralelismo disponible 12
+[REVISAR] Sin margen suficiente ahora. Repetir desde el medio mínimo.
+[OK] Permisos de lectura y escritura en /dev/kvm
+[OK] Permisos de lectura y escritura en /dev/udmabuf
+[OK] Wi-Fi MT7921 con mt7921e
+[OK] Bluetooth interno 13d3:3567 con btusb
+[OK] bluetooth
+[OK] NetworkManager
+[OK] pipewire
+[OK] wireplumber
+[OK] Consulta de BlueZ
+Conectado · MX Keys
+Sin conexión detectada · MX Master 4
+Sin conexión detectada · WH-CH720N
+Sin conexión detectada · REDMI Buds 8 Pro
+Sin conexión detectada · LG RNC7
+Pendientes de prueba funcional: KVM, Vulkan, audio, entrada y reconexión. Este informe no autoriza el arranque.

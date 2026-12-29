@@ -1,0 +1,33 @@
+#!/bin/sh
+TTY=/dev/ttyS0
+umask 077
+cabecera(){
+ printf '\033[0m\033[?25l\033[2J\033[H\n    \033[1;36mMACBOOT\033[0m    /    Asistente de preparación                          0.23\n\n'
+ printf '    \033[36m%s\033[0m    %s\n\n\n' "$1" "$2"
+ printf '    \033[1;37m%s\033[0m\n\n' "$3"
+}
+if [ "${1:-}" = revisar ]; then
+ exec /bin/ui revisar
+fi
+. /bin/conexion
+SERIE_PID=
+trap '[ -z "$SERIE_PID" ] || kill "$SERIE_PID" 2>/dev/null || true' EXIT
+rm -f /run/serie /run/serie.tmp
+(
+ exec 3</dev/ttyS1 || exit 0
+ while IFS= read -r msg <&3; do
+  printf '%s\n' "$msg" >/run/serie.tmp 2>/dev/null && mv /run/serie.tmp /run/serie 2>/dev/null
+ done
+) &
+SERIE_PID=$!
+while :; do
+ conectar
+ /bin/ui flujo
+ rc=$?
+ case "$rc" in
+  0) exit 0 ;;
+  2) continue ;;
+  4) poweroff -f ;;
+  *) exit 0 ;;
+ esac
+done

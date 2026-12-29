@@ -1,0 +1,102 @@
+Ciclo 1
+
+RadioSim OK
+ApagarSim OK
+EncenderSim OK
+EstadoSim OK
+WiFiSim OK
+wlan0: interface state UNINITIALIZED->ENABLED
+wlan0: AP-ENABLED 
+WPA2 OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 192.0.2.14, server 192.0.2.1
+udhcpc: lease of 192.0.2.14 obtained from 192.0.2.1, lease time 864000
+DHCP OK
+RedSim OK
+AudioSim OK
+SIM_FIN
+
+Vulkan software y Cage OK
+
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+RAM 1024 MiB, 1 vCPU
+Linux invitado 7.3.11-arch1-2
+0+1 records in
+1+0 records out
+ESCRITURA_OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+default via 10.0.2.2 dev eth0 
+10.0.2.0/24 dev eth0 scope link  src 10.0.2.15 
+DHCP_INVITADO_OK
+NAT_OK
+[    3.312841][   T96] reboot: Power down
+No errors were found on the image.
+1/1024 = 0.10% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 393216
+KVM_OK
+
+e2fsck 1.47.2 (1-Jan-2025)
+Paso 1: Verificando nodos-i, bloques y tamaños
+Paso 2: Verificando la estructura de directorios
+Paso 3: Revisando la conectividad de directorios
+Paso 4: Revisando las cuentas de referencia
+Paso 5: Revisando el resumen de información de grupos
+/home/calif/Documents/Codex/2026-12-27/https-github-com-mxhm11cr-wsm-https/work/vol10.raw: 15/32768 ficheros (13.3% no contiguos), 6284/32768 bloques
+Apagado y verificación ext4 OK
+Ciclo 2
+
+RadioSim OK
+ApagarSim OK
+EncenderSim OK
+EstadoSim OK
+WiFiSim OK
+wlan0: interface state UNINITIALIZED->ENABLED
+wlan0: AP-ENABLED 
+WPA2 OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 192.0.2.14, server 192.0.2.1
+udhcpc: lease of 192.0.2.14 obtained from 192.0.2.1, lease time 864000
+DHCP OK
+RedSim OK
+AudioSim OK
+SIM_FIN
+
+Vulkan software y Cage OK
+
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+RAM 1024 MiB, 1 vCPU
+Linux invitado 7.3.11-arch1-2
+LECTURA_OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+default via 10.0.2.2 dev eth0 
+10.0.2.0/24 dev eth0 scope link  src 10.0.2.15 
+DHCP_INVITADO_OK
+NAT_OK
+[    3.207023][   T94] reboot: Power down
+No errors were found on the image.
+1/1024 = 0.10% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 393216
+KVM_OK
+
+e2fsck 1.47.2 (1-Jan-2025)
+Paso 1: Verificando nodos-i, bloques y tamaños
+Paso 2: Verificando la estructura de directorios
+Paso 3: Revisando la conectividad de directorios
+Paso 4: Revisando las cuentas de referencia
+Paso 5: Revisando el resumen de información de grupos
+/home/calif/Documents/Codex/2026-12-27/https-github-com-mxhm11cr-wsm-https/work/vol10.raw: 15/32768 ficheros (13.3% no contiguos), 6284/32768 bloques
+Apagado y verificación ext4 OK

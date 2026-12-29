@@ -1,0 +1,9 @@
+UEFI y menú OK
+BlueZ OK
+WiFi OK
+PipeWire OK
+WirePlumber OK
+WiFiSim OK
+AudioSim OK
+SIM_FIN
+Apagado OK

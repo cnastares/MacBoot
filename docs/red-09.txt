@@ -1,0 +1,12 @@
+RadioSim OK
+ApagarSim OK
+EncenderSim OK
+EstadoSim OK
+WiFiSim OK
+WPA2 OK
+udhcpc: lease of 192.0.2.14 obtained from 192.0.2.1, lease time 864000
+DHCP OK
+RedSim OK
+AudioSim OK
+KVM_OK
+OK UEFI, servicios, simulación, apagado y registro del kernel

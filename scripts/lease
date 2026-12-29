@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$1" in
+ deconfig) ifconfig "$interface" 0.0.0.0 ;;
+ bound|renew)
+ ifconfig "$interface" "$ip" netmask "$subnet" up || exit 1
+ if [ -n "$router" ]; then ip route replace default via "${router%% *}" dev "$interface"; fi
+ : >/etc/resolv.conf
+ for addr in $dns; do echo "nameserver $addr" >>/etc/resolv.conf; done ;;
+esac

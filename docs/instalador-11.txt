@@ -1,0 +1,127 @@
+Escaneo Wi-Fi y red simulada OK
+Opcion invalida rechazada OK
+Clave incorrecta detectada OK
+WPA2, DHCP y repositorio OK
+Usuario invalido rechazado OK
+Confirmacion distinta rechazada OK
+Resumen listo OK
+Instalacion y descarga verificada OK
+--- Verificacion del disco destino ---
+e2fsck 1.47.2 (1-Jan-2025)
+e2fsck OK
+Configuracion, usuario y hash de contrasena OK
+Paquete macOS de laboratorio y SHA-256 OK
+--- Salida serial ---
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+[0m[30m[40m[2J[001;001H[0m[37m[40m[002;070HGNU GRUB  version 2.14
+
+
+[004;002H┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;159H│[006;002H│[006;159H│[007;002H│[007;159H│[008;002H│[008;159H│[009;002H│[009;159H│[010;002H│[010;159H│[011;002H│[011;159H│[012;002H│[012;159H│[013;002H│[013;159H│[014;002H│[014;159H│[015;002H│[015;159H│[016;002H│[016;159H│[017;002H│[017;159H│[018;002H│[018;159H│[019;002H│[019;159H│[020;002H│[020;159H│[021;002H│[021;159H│[022;002H│[022;159H│[023;002H│[023;159H│[024;002H│[024;159H│[025;002H│[025;159H│[026;002H│[026;159H│[027;002H│[027;159H│[028;002H│[028;159H│[029;002H│[029;159H│[030;002H│[030;159H│[031;002H│[031;159H│[032;002H│[032;159H│[033;002H│[033;159H│[034;002H│[034;159H│[035;002H│[035;159H│[036;002H└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘[037;002H[038;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                             [005;160H [0m[30m[47m[005;003H*MacBoot 0.11 - RAM diagnostics                                                                                                                             [0m[37m[40m[005;158H[006;003H                                                                                                                                                            [006;158H[007;003H                                                                                                                                                            [007;158H[008;003H                                                                                                                                                            [008;158H[009;003H                                                                                                                                                            [009;158H[010;003H                                                                                                                                                            [010;158H[011;003H                                                                                                                                                            [011;158H[012;003H                                                                                                                                                            [012;158H[013;003H                                                                                                                                                            [013;158H[014;003H                                                                                                                                                            [014;158H[015;003H                                                                                                                                                            [015;158H[016;003H                                                                                                                                                            [016;158H[017;003H                                                                                                                                                            [017;158H[018;003H                                                                                                                                                            [018;158H[019;003H                                                                                                                                                            [019;158H[020;003H                                                                                                                                                            [020;158H[021;003H                                                                                                                                                            [021;158H[022;003H                                                                                                                                                            [022;158H[023;003H                                                                                                                                                            [023;158H[024;003H                                                                                                                                                            [024;158H[025;003H                                                                                                                                                            [025;158H[026;003H                                                                                                                                                            [026;158H[027;003H                                                                                                                                                            [027;158H[028;003H                                                                                                                                                            [028;158H[029;003H                                                                                                                                                            [029;158H[030;003H                                                                                                                                                            [030;158H[031;003H                                                                                                                                                            [031;158H[032;003H                                                                                                                                                            [032;158H[033;003H                                                                                                                                                            [033;158H[034;003H                                                                                                                                                            [034;158H[035;003H                                                                                                                                                            [035;158H[035;160H [005;158H[040;001H   The highlighted entry will be executed automatically in 2s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 1s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 0s.                                                                                                 [005;158H[0m[30m[40m[2J[001;001H[0m[37m[40mBlueZ OK
+WiFi OK
+PipeWire OK
+WirePlumber OK
+MACBOOT_LIVE_READY
+==============================================
+ MacBoot OS 0.11 - Instalador
+==============================================
+Este asistente prepara MacBoot y descarga macOS.
+INST:BIENVENIDA
+
+== Paso 1 de 5 - Conexion a la red ==
+[Laboratorio] Activando red Wi-Fi simulada...
+
+Buscando redes Wi-Fi...
+Redes Wi-Fi disponibles:
+  1) MacBootLab
+INST:ESPERA_RED
+Elige una red (1-1, r=reintentar, q=salir): 
+-> 99
+  Opcion no valida.
+INST:OPCION_INVALIDA
+INST:ESPERA_RED
+Elige una red (1-1, r=reintentar, q=salir): 
+-> 1
+INST:ESPERA_CLAVE
+Contrasena de MacBootLab: 
+
+  No se pudo autenticar en "MacBootLab".
+INST:ERROR_CLAVE
+Error de autenticacion. Comprueba la contrasena.
+INST:ESPERA_FALLO
+  1) Reintentar  2) Volver a la red  3) Salir: 
+-> 1
+INST:ESPERA_CLAVE
+Contrasena de MacBootLab: 
+
+  Conectado a "MacBootLab" con IP 192.0.2.12 (pasarela 192.0.2.1).
+INST:RED_OK MacBootLab 192.0.2.12
+
+== Paso 2 de 5 - Repositorio de macOS ==
+Consultando http://192.0.2.1:8080/manifiesto ...
+Repositorio disponible: macOS 16.0-lab (x86-64), 262144 bytes.
+INST:REPO_OK
+
+== Paso 3 de 5 - Cuenta de usuario ==
+INST:ESPERA_USUARIO
+Usuario: 
+-> root
+  Usuario no valido. Usa minusculas, numeros, guion o guion bajo (no root).
+INST:USUARIO_INVALIDO
+INST:ESPERA_USUARIO
+Usuario: 
+-> demo
+INST:ESPERA_PASSWORD
+Contrasena: 
+
+INST:ESPERA_CONFIRMA
+Repite la contrasena: 
+
+  Las contrasenas no coinciden. Intentalo de nuevo.
+INST:PASSWORD_NO_COINCIDE
+INST:ESPERA_PASSWORD
+Contrasena: 
+
+INST:ESPERA_CONFIRMA
+Repite la contrasena: 
+
+  Cuenta preparada: demo
+INST:USUARIO_OK
+
+== Paso 4 de 5 - Configuracion ==
+Configuracion recomendada: 1024 MiB de RAM y 1 vCPU.
+INST:ESPERA_CONFIG
+Usar la configuracion recomendada? [S/n]: 
+-> s
+Recursos seleccionados: 1024 MiB y 1 vCPU.
+
+== Paso 5 de 5 - Confirmar e instalar ==
+
+Resumen de la instalacion:
+  Red Wi-Fi: MacBootLab (192.0.2.12, pasarela 192.0.2.1)
+  macOS: 16.0-lab (x86-64), 262144 bytes
+  Usuario: demo
+  Recursos: 1024 MiB, 1 vCPU
+  Destino: /dev/vdb (128 MiB)
+INST:ESPERA_CONFIRMAR
+Instalar MacBoot ahora? [S/n]: 
+-> s
+
+Instalando MacBoot en /dev/vdb ...
+  [1/4] Preparando disco de destino...
+  [2/4] Descargando macOS 16.0-lab...
+INST:DESCARGA
+  Descarga verificada: 262144 bytes.
+INST:DESCARGA_OK
+  [3/4] Guardando configuracion...
+  [4/4] Verificando instalacion...
+
+MacBoot se instalo correctamente en /dev/vdb.
+Puedes apagar con la opcion 4 del menu.
+INST:INSTALACION_OK
+Asistente finalizado. Volviendo al menu.
+INST:FIN_OK
+[   38.423501][  T376] reboot: Power down
+

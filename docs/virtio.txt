@@ -1,0 +1,12 @@
+01:33:00 VirtIO, 2 vCPU, ciclo 1
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:33:16 VirtIO, 2 vCPU, ciclo 2
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:33:31 VirtIO, 2 vCPU, ciclo 3
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:33:46 VirtIO, 1 vCPU, ciclo 1
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:34:01 VirtIO, 1 vCPU, ciclo 2
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:34:16 VirtIO, 1 vCPU, ciclo 3
+OK UEFI, servicios, simulación, apagado y registro del kernel

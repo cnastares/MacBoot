@@ -1,0 +1,7 @@
+running 3 tests
+test the_rule_refuses_what_it_is_for ... ok
+test every_export_runs_its_body_inside_ffi_export ... ok
+test the_dylib_exports_every_header_function ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

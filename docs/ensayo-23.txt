@@ -1,0 +1,40 @@
+=== Flujo 0.23 (probar23.py) ===
+22:29:15 Menu grafico principal abierto
+22:29:15 Navegacion del menu con flechas OK
+22:29:16 Resaltado del menu con raton OK
+22:29:16 Instalar macOS elegido con clic; menu de red abierto
+22:29:18 Conexion de Ubuntu elegida con flecha + Enter
+22:29:18 Medio detectado: pantalla Listo
+22:29:19 Foco por teclado en botones OK
+22:29:20 Hover con raton OK
+22:29:20 Volver con raton regresa a la red
+22:29:22 Verificacion iniciada con clic
+22:29:24 Cancelacion durante la verificacion OK
+22:29:44 Paquete Apple verificado (UI:OK)
+22:29:45 Pantalla de siguiente paso mostrada
+22:29:45 Vuelta al menu principal
+22:29:46 Fin QEMU 0
+
+=== Errores 0.23 (probar23-errores.py) ===
+22:30:48 Sistema listo
+22:30:49 Descarga en espera
+22:30:50 Error de descarga mostrado
+22:30:50 Reintentar descarga con clic OK
+22:30:51 Volver a la red desde error de descarga OK
+22:30:52 Medio invalido detectado: pantalla Listo
+22:30:52 Error de verificacion mostrado
+22:30:53 Reintentar verificacion con clic OK
+22:30:54 Volver a Listo desde error OK
+22:30:54 Fin QEMU 0
+
+=== Wi-Fi virtual 0.23 (probar23-wifi.py) ===
+22:36:20 Lista Wi-Fi virtual mostrada
+22:36:24 Wi-Fi virtual conectado (INST:RED_OK)
+22:36:26 Fin QEMU 0
+
+=== Revision directa 0.23 (probar23-revisar.py) ===
+PRUEBA_23_REVISAR_OK
+
+PRUEBA_23_OK: menu grafico, red con flechas/Enter y asistente interactivo
+PRUEBA_23_ERRORES_OK: descarga interrumpida y verificacion fallida con recuperacion
+PRUEBA_23_WIFI_OK

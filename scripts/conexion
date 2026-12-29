@@ -1,0 +1,235 @@
+seleccionar(){
+ local foco tecla prefijo indice texto estilo anterior inicio limite
+ foco=1
+ anterior=$(stty -g)
+ stty -icanon -echo min 1 time 0
+ stty min 0 time 0
+ dd bs=1 count=512 of=/dev/null 2>/dev/null || true
+ stty min 1 time 0
+ while :; do
+  printf '\033[8;1H\033[J'
+  indice=0
+  inicio=$(( (foco-1)/8*8 ))
+  limite=$((inicio+8))
+  for texto in "$@"; do
+   indice=$((indice+1))
+   [ "$indice" -gt "$inicio" ] && [ "$indice" -le "$limite" ] || continue
+   estilo='0'
+   [ "$indice" = "$foco" ] && estilo='1;37;44'
+   printf '    \033[%sm> %-2d  %-58.58s\033[0m\n\n' "$estilo" "$indice" "$texto"
+  done
+  printf '    %d de %d    |    Mover: flechas arriba/abajo o Tab\n' "$foco" "$#"
+  printf '    Elegir: Enter o numero     Esc  Volver     Q  Salir al inicio\n'
+  tecla=$(dd bs=1 count=1 2>/dev/null)
+  case "$tecla" in
+   "$(printf '\033')")
+    stty min 0 time 2
+    prefijo=$(dd bs=1 count=1 2>/dev/null)
+    case "$prefijo" in
+     '') stty "$anterior"; mark VOLVER; return 2 ;;
+     '['|O) tecla=$(dd bs=1 count=1 2>/dev/null)
+      case "$tecla" in
+       A|Z) foco=$((foco-1)); [ "$foco" -gt 0 ] || foco=$# ;;
+       B) foco=$((foco+1)); [ "$foco" -le "$#" ] || foco=1 ;;
+      esac ;;
+    esac
+    stty min 1 time 0 ;;
+   q|Q) stty "$anterior"; cancelar ;;
+   "$(printf '\t')") foco=$((foco+1)); [ "$foco" -le "$#" ] || foco=1 ;;
+   ''|' ') break ;;
+   [1-9]) if [ "$tecla" -le "$#" ]; then foco=$tecla; break; fi ;;
+  esac
+ done
+ stty "$anterior"
+ choice=$foco
+ mark "ELEGIDO_$choice"
+ printf '\033[0m\033[?25h\033[2J\033[H'
+}
+
+log_ser() { [ -c "$TTY" ] && printf '%s\n' "$*" >"$TTY" 2>/dev/null || true; }
+say() { printf '%s\n' "$*"; log_ser "$*"; }
+mark() { log_ser "INST:$*"; }
+cancelar() {
+ say ""
+ say "Instalacion cancelada. No se ha modificado el disco de destino."
+ mark "CANCELADO"
+ exit 0
+}
+
+menu_fallo() {
+ cabecera "Paso 1 de 4" "Conexión" "Vamos a intentarlo de nuevo"
+ printf '    %.70s\n' "$1"
+ mark ESPERA_FALLO
+ seleccionar "Reintentar" "Volver a las redes" "Salir al inicio" || return 2
+ case "$choice" in
+  1) return 1 ;;
+  2) return 2 ;;
+  3) cancelar ;;
+ esac
+}
+
+elegir_red() {
+ while :; do
+  say ""
+  say "Buscando redes Wi-Fi..."
+  wpa_cli -i "$IFACE" scan >/dev/null 2>&1 || true
+  i=0
+  while [ "$i" -lt 20 ]; do
+   sleep 1
+   wpa_cli -i "$IFACE" scan_results 2>/dev/null >/run/scan.tmp
+   if awk -F'\t' 'NR>1 && $5 != ""' /run/scan.tmp | grep -q .; then break; fi
+   i=$((i+1))
+  done
+  awk -F'\t' 'BEGIN{n=0} NR>1 && $5 != "" && !seen[$5]++ {n++; printf "%d\t%s\t%s\n", n, $5, $4}' /run/scan.tmp >/run/redes
+  n=$(wc -l </run/redes | tr -d ' ')
+  if [ -z "$n" ] || [ "$n" -eq 0 ]; then
+   menu_fallo "No encontramos redes cercanas. Acércate al router." || [ "$?" = 1 ] || return 2
+   continue
+  fi
+  cabecera "Paso 1 de 4" "Red Wi-Fi" "Elige tu red"
+  set --
+  while IFS= read -r linea; do
+   set -- "$@" "$(printf '%s' "$linea" | cut -f2 |tr -d '[:cntrl:]')"
+  done </run/redes
+  mark ESPERA_RED
+  seleccionar "$@" "Buscar otra vez" "Volver" || return 2
+  [ "$choice" -le "$n" ] || { [ "$choice" -eq $((n+1)) ] && continue; return 2; }
+  SEL=$choice
+  SSID=$(awk -F'\t' -v n="$SEL" '$1==n{print $2;exit}' /run/redes)
+  FLAGS=$(awk -F'\t' -v n="$SEL" '$1==n{print $3;exit}' /run/redes)
+  case "$FLAGS" in
+   *WPA2*) return 0 ;;
+   *) say "  La red \"$SSID\" no usa WPA2-Personal y no es compatible."; say "  Elige otra red." ;;
+  esac
+ done
+}
+
+conectar_red() {
+ while :; do
+  mark "ESPERA_CLAVE"
+  printf "    Enter sin contraseña para volver. La clave permanece oculta.\n"
+  [ "$choice" != 3 ] || echo "    Clave de prueba: PruebaLocal090"
+  printf "    Contraseña de %s: " "$SSID"
+  :
+  IFS= read -rs secret || exit 1
+  printf '\n'; log_ser ""
+  if [ -z "$secret" ]; then
+   say "  Volviendo a la lista de redes."
+   return 2
+  fi
+  if [ "${#secret}" -lt 8 ] || [ "${#secret}" -gt 63 ]; then
+   say "  La contrasena debe tener entre 8 y 63 caracteres."
+   mark "CLAVE_INVALIDA"
+   continue
+  fi
+  psk=$(wpa_passphrase "$SSID" "$secret" | awk '/^[[:space:]]*psk=/{print substr($0,index($0,"=")+1)}')
+  unset secret
+  if [ "${#psk}" -ne 64 ]; then
+   say "  No se pudo procesar la contrasena."
+   mark "PSK_INVALIDO"
+   continue
+  fi
+  hex=$(printf '%s' "$SSID" | od -An -tx1 | tr -d ' \n')
+  {
+   echo ctrl_interface=/run/wpa_supplicant
+   echo 'network={'
+   echo "ssid=$hex"
+   echo 'proto=RSN'
+   echo 'key_mgmt=WPA-PSK'
+   echo 'pairwise=CCMP'
+   echo "psk=$psk"
+   echo '}'
+  } >/run/wifi.conf.new
+  chmod 600 /run/wifi.conf.new 2>/dev/null || true
+  mv /run/wifi.conf.new /run/wifi.conf
+  unset psk
+  wpa_cli -i "$IFACE" reconfigure 2>/dev/null | grep -q OK || true
+  wpa_cli -i "$IFACE" reassociate >/dev/null 2>&1 || true
+  ok=0; i=0
+  while [ "$i" -lt 10 ]; do
+   sleep 1
+   if wpa_cli -i "$IFACE" status 2>/dev/null | grep -q '^wpa_state=COMPLETED'; then ok=1; break; fi
+   i=$((i+1))
+  done
+  if [ "$ok" -ne 1 ]; then
+   say "  No se pudo autenticar en \"$SSID\"."
+   mark "ERROR_CLAVE"
+   menu_fallo "Revisa la contraseña y vuelve a intentarlo."
+   rc=$?
+   if [ "$rc" -eq 1 ]; then continue; fi
+   return 2
+  fi
+  while :; do
+   if [ -f /run/inst-dhcp.pid ]; then
+    kill "$(cat /run/inst-dhcp.pid)" 2>/dev/null || true
+    rm -f /run/inst-dhcp.pid
+    sleep 1
+   fi
+   udhcpc -n -i "$IFACE" -p /run/inst-dhcp.pid -s /bin/lease -t 4 -T 2 >/tmp/inst-dhcp.log 2>&1 || true
+   IP=$(ip -4 addr show dev "$IFACE" 2>/dev/null | awk '/inet /{print $2;exit}' | cut -d/ -f1)
+   GW=$(ip route 2>/dev/null | awk '/^default /{print $3;exit}')
+   if [ -n "$IP" ] && [ -n "$GW" ]; then
+    say "  Conectado a \"$SSID\" con IP $IP (pasarela $GW)."
+    mark "RED_OK"
+    return 0
+   fi
+   say "  No se pudo obtener direccion IP por DHCP."
+   mark "ERROR_DHCP"
+   menu_fallo "Error de DHCP en la red \"$SSID\"."
+   rc=$?
+   if [ "$rc" -eq 1 ]; then continue; fi
+   return 2
+  done
+ done
+}
+conectar(){
+ while :; do
+  cabecera 'Paso 1 de 4' 'Red   >   Descarga   >   Verificar   >   Resultado' 'Conecta tu equipo'
+  mark RED
+  seleccionar "Buscar redes Wi-Fi" "Usar la conexión de Ubuntu" "Probar Wi-Fi virtual en QEMU" "Apagar" || cancelar
+  case "$choice" in
+   4) poweroff -f ;;
+   2)
+    modprobe virtio_net
+    sleep 1
+    for nic in /sys/class/net/eth*; do
+     [ -e "$nic" ] || continue
+     ip link set "${nic##*/}" up
+     if udhcpc -n -q -i "${nic##*/}" -s /bin/lease -t 3 -T 2 >/tmp/red.log 2>&1; then
+      mark NAT_OK
+      return 0
+     fi
+    done
+    menu_fallo "Sin conexión. Comprueba la red de Ubuntu." || true
+    continue ;;
+   1) IFACE=$(iw dev |awk '/Interface/{print $2;exit}')
+      if [ -z "$IFACE" ]; then menu_fallo "Usa la conexión de Ubuntu con 2 o prueba el Wi-Fi con 3." || true; continue; fi
+      [ ! -f /run/ap.conf ] || { echo "Usa la opcion 3"; sleep 2; continue; } ;;
+   3)
+    [ "$(cat /sys/class/dmi/id/product_serial)" = MBTEST080 ] || continue
+    if [ ! -f /run/ap.conf ]; then
+     [ -z "$(iw dev)" ] || continue
+     modprobe mac80211_hwsim radios=2
+     sleep 2
+     set -- $(iw dev |awk '/Interface/{print $2}')
+     [ "$#" = 2 ] || continue
+     echo "$2" >/run/sta
+     sed '/^sleep 2/,$d' /bin/red-lab >/run/start-ap
+     sh /run/start-ap "$1" "$2" || continue
+     echo ctrl_interface=/run/wpa_supplicant >/run/wifi.conf
+     wpa_supplicant -B -i "$2" -c /run/wifi.conf
+     sleep 2
+    fi
+    IFACE=$(cat /run/sta) ;;
+   *) echo "Elige una opcion de la lista"; sleep 1; continue ;;
+  esac
+  [ "$choice" != 3 ] || echo "MacBootLab   Clave de prueba: PruebaLocal090"
+  modo=$choice
+  elegir_red || continue
+  choice=$modo
+  if conectar_red; then
+   if [ "$choice" = 3 ]; then cabecera "Prueba completada" "Wi-Fi virtual" "Conexión correcta"; echo "    Pulsa Enter para volver y elegir la conexión de Ubuntu."; read -r fin; continue; fi
+   return 0
+  fi
+ done
+}

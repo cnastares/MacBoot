@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+mkdir -p /run/invitado /run/report
+chown 1101:1101 /run/report
+mode=ram
+for f in /sys/block/vd*/serial; do
+ [ -f "$f" ] || continue
+ [ "$(cat "$f")" = MBVOL070 ] || continue
+ base=${f%/serial}
+ [ "$(cat "$base/size")" = 262144 ] || exit 1
+ dev=/dev/${base##*/}
+ mount -t ext4 -o nodev,nosuid,noexec,ro,noload "$dev" /run/invitado
+ if [ "$(cat /run/invitado/id)" != MACBOOT-LAB-07 ]; then umount /run/invitado; exit 1; fi
+ umount /run/invitado
+ mount -t ext4 -o nodev,nosuid,noexec "$dev" /run/invitado
+ mode=vol
+ break
+done
+cleanup(){
+ sync
+ if [ "$mode" = vol ]; then for n in 1 2 3 4 5; do umount /run/invitado && return 0; sleep 1; done; exit 1; fi
+}
+trap cleanup EXIT
+mkdir -p /run/invitado/vm
+chown 1101:1101 /run/invitado/vm
+chmod 700 /run/invitado/vm
+chgrp 1101 /dev/kvm
+chmod 660 /dev/kvm
+su invitado -c "/bin/anidada $mode"

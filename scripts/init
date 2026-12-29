@@ -1,0 +1,26 @@
+#!/bin/busybox sh
+export PATH=/bin
+/bin/busybox --install -s /bin
+ip link set lo up
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for m in bochs atkbd i8042 psmouse virtio_input xhci_pci usbhid hid_generic hid_logitech_hidpp $(grep -q AuthenticAMD /proc/cpuinfo && echo kvm_amd || echo kvm_intel) mt7921e k10temp algif_skcipher algif_hash cmac ccm btusb bnep rfcomm uhid snd_hda_intel snd_hda_codec_alc269 snd_usb_audio battery ac button; do
+ modprobe "$m" 2>>/tmp/modules.log
+done
+sleep 3
+. /bin/live-services >/tmp/inicio.log 2>&1
+export PATH=/bin
+macboot doctor >/tmp/doctor.log
+printf "\033[2J\033[H"
+[ ! -c /dev/ttyS0 ] || echo MACBOOT_LIVE_READY >/dev/ttyS0
+while true; do
+ /bin/ui menu
+ rc=$?
+ case "$rc" in
+  0) /bin/instalador ;;
+  1) /bin/instalador revisar ;;
+  4) poweroff -f ;;
+  *) sleep 1 ;;
+ esac
+done

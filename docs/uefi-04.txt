@@ -1,0 +1,6 @@
+01:38:04 VirtIO, 1 vCPU, ciclo 1
+Vulkan software y Cage OK
+OK UEFI, servicios, simulación, apagado y registro del kernel
+01:38:31 VirtIO, 2 vCPU, ciclo 1
+Vulkan software y Cage OK
+OK UEFI, servicios, simulación, apagado y registro del kernel

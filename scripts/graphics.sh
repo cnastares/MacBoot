@@ -1,0 +1,16 @@
+# Se ejecuta con las rutas temporales de iso.sh. Solo incorpora Mesa.
+prefix=${VK_PREFIX:-/usr}
+install "$prefix/bin/btvirt" "$r/bin/btvirt"
+install "$prefix/sbin/hostapd" "$r/bin/hostapd"
+install /usr/bin/wpa_passphrase "$r/bin/wpa_passphrase"
+mkdir -p "$r/etc/bluetooth"
+printf "[Policy]\nAutoEnable=true\nReconnectAttempts=5\nReconnectIntervals=1,2,4,8,16\n" > "$r/etc/bluetooth/main.conf"
+mkdir -p "$r/usr/share/vulkan/icd.d" "$r/lib/firmware/amdgpu"
+cp -L /usr/lib/firmware/amdgpu/{renoir,green_sardine}*.zst "$r/lib/firmware/amdgpu/"
+cp /usr/share/vulkan/icd.d/{radeon,lvp}_icd.json "$r/usr/share/vulkan/icd.d/"
+cp -L "$libdir"/libvulkan_{radeon,lvp}.so "$r$libdir/"
+cp ./vkcheck "$prefix/bin/cage" "$prefix/bin/vkcube" "$r/bin/"
+export LD_LIBRARY_PATH="$prefix/lib/x86_64-linux-gnu"
+echo 'grafico:x:1100:1100::/run/grafico:/bin/sh' >>"$r/etc/passwd"
+echo 'grafico:x:1100:' >>"$r/etc/group"
+install scripts/grafico "$r/bin/grafico"

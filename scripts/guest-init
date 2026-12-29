@@ -1,0 +1,37 @@
+#!/bin/busybox sh
+export PATH=/bin
+
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+ip link set lo up
+/bin/busybox mount -t sysfs sysfs /sys
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+echo "Linux invitado $(uname -r)"
+/bin/busybox sleep 1
+if [ "$(cat /sys/block/vda/serial 2>/dev/null)" = MBTEST060 ] && [ "$(cat /sys/block/vda/size)" = 131072 ]; then
+ if grep -qw fase=guardar /proc/cmdline; then
+   echo MB060 | dd of=/dev/vda bs=512 conv=sync && sync && echo ESCRITURA_OK
+ elif [ "$(head -c5 /dev/vda)" = MB060 ]; then
+   echo LECTURA_OK
+ fi
+fi
+if [ -f /lib/modules/virtio_net.ko ]; then
+ for m in failover net_failover virtio_net; do /bin/busybox insmod "/lib/modules/$m.ko" 2>>/tmp/net.log; done
+ /bin/busybox sleep 1
+ i=0; while [ ! -d /sys/class/net/eth0 ] && [ "$i" -lt 5 ]; do /bin/busybox sleep 1; i=$((i+1)); done
+ if [ -d /sys/class/net/eth0 ]; then
+   /bin/busybox udhcpc -n -q -i eth0 -p /run/dhcp.pid -s /bin/lease -t 4 -T 2 >>/tmp/net.log 2>&1 || true
+   /bin/busybox cat /tmp/net.log
+   /bin/busybox ip -4 addr show dev eth0
+   /bin/busybox ip route
+   j=0; while ! /bin/busybox ip route | /bin/busybox grep -q '^default ' && [ "$j" -lt 10 ]; do /bin/busybox sleep 1; j=$((j+1)); done
+   if /bin/busybox ip -4 addr show dev eth0 | /bin/busybox grep -q 'inet 10\.0\.2\.'; then
+     echo DHCP_INVITADO_OK
+     if /bin/busybox wget -q -O /tmp/marca http://10.0.2.2:8080/marca && [ "$(/bin/busybox cat /tmp/marca)" = MACBOOT-NAT-10 ]; then
+       echo NAT_OK
+     else echo NAT_FALLO; fi
+   else echo DHCP_INVITADO_FALLO; fi
+ fi
+fi
+/bin/busybox poweroff -f
+while :; do /bin/busybox sleep 10; done

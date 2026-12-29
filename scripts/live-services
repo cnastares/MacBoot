@@ -1,0 +1,68 @@
+#!/bin/sh
+export HOME=/root XDG_RUNTIME_DIR=/run/audio
+mkdir -p /dev/shm /run/dbus /run/audio /run/wpa_supplicant
+chmod 700 /run/audio
+mount -t tmpfs tmpfs /dev/shm
+dbus-uuidgen --ensure=/etc/machine-id
+dbus-daemon --system --fork
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/audio/bus
+dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"
+bluetoothd -n >/tmp/bluez 2>&1 &
+pipewire >/tmp/pw 2>&1 &
+sleep 1
+wireplumber >/tmp/wp 2>&1 &
+iface=$(iw dev | awk '/Interface/{print $2;exit}')
+if [ -n "$iface" ]; then
+ echo 'ctrl_interface=/run/wpa_supplicant' >/run/wifi.conf
+ wpa_supplicant -B -i "$iface" -c /run/wifi.conf >/tmp/wifi 2>&1
+else
+ wpa_supplicant -B -u >/tmp/wifi 2>&1
+fi
+sleep 3
+probe(){
+ name=$1; shift
+ if timeout 4 "$@" >/dev/null 2>&1; then state=OK; else state=REVISAR; fi
+ echo "$name $state" | tee /dev/ttyS0
+}
+bus(){ probe "$1" dbus-send --system --print-reply --dest="$2" / org.freedesktop.DBus.Peer.Ping; }
+bus BlueZ org.bluez
+if [ -n "$iface" ]; then
+ probe WiFi sh -c 'wpa_cli -i "$1" ping |grep -q PONG' sh "$iface"
+else
+ bus WiFi fi.w1.wpa_supplicant1
+fi
+probe PipeWire pw-cli info 0
+probe WirePlumber sh -c 'wpctl status | grep -qi wireplumber'
+simular(){
+ if [ "$(cat /sys/class/dmi/id/product_serial 2>/dev/null)" != MBTEST080 ]; then echo "Solo VM de laboratorio"; return; fi
+ if [ -n "$iface" ] || [ -d /sys/class/bluetooth/hci0 ]; then
+   echo "Hay radio fisica. Simulacion omitida."
+   return
+ fi
+ if [ -f /run/test-started ]; then echo "Reiniciar para repetir"; return; fi
+ touch /run/test-started
+ modprobe hci_vhci 2>/dev/ttyS0
+ btvirt -l1 >/tmp/btvirt.log 2>&1 &
+ sleep 6
+ if ! test -d /sys/class/bluetooth/hci0; then btvirt -B -l1 >/tmp/btclassic.log 2>&1 & sleep 3; echo MODO_CLASICO |tee /dev/ttyS0; fi
+ probe RadioSim sh -c 'test -d /sys/class/bluetooth/hci0 && bluetoothctl list |grep -q Controller'
+ probe ApagarSim bluetoothctl power off
+ sleep 1
+ probe EncenderSim bluetoothctl power on
+ sleep 1
+ probe EstadoSim sh -c 'bluetoothctl show |grep -q "Powered: yes"'
+ modprobe mac80211_hwsim radios=2
+ sleep 1
+ sim=$(iw dev | awk '/Interface/{print $2;exit}')
+ if [ -n "$sim" ]; then
+   echo 'ctrl_interface=/run/wpa_supplicant' >/run/sim.conf
+   wpa_supplicant -B -i "$sim" -c /run/sim.conf
+   probe WiFiSim sh -c 'wpa_cli -i "$1" ping | grep -q PONG && wpa_cli -i "$1" scan | grep -q OK' sh "$sim"
+   ap=$(iw dev | awk '/Interface/{print $2}' |grep -vx "$sim" |head -1)
+   /bin/red-lab "$ap" "$sim" 2>&1 |tee /dev/ttyS0
+ fi
+ pw-cli create-node adapter '{ factory.name = support.null-audio-sink node.name = MacBootSim media.class = Audio/Sink object.linger = true audio.position = [ FL FR ] }'
+ sleep 1
+ probe AudioSim sh -c 'pw-cli ls Node |grep -q MacBootSim'
+ echo SIM_FIN |tee /dev/ttyS0
+}

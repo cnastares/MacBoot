@@ -1,0 +1,44 @@
+Ciclo 1
+Vulkan software y Cage OK
+
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+RAM 1024 MiB, 1 vCPU
+Linux invitado 7.3.11-arch1-2
+0+1 records in
+1+0 records out
+ESCRITURA_OK
+[    2.116921][   T76] reboot: Power down
+No errors were found on the image.
+1/1024 = 0.10% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 393216
+KVM_OK
+
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+vol7b.raw: 15/32768 files (13.3% non-contiguous), 6284/32768 blocks
+Apagado y verificación ext4 OK
+Ciclo 2
+Vulkan software y Cage OK
+
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+RAM 1024 MiB, 1 vCPU
+Linux invitado 7.3.11-arch1-2
+LECTURA_OK
+[    2.124491][   T74] reboot: Power down
+No errors were found on the image.
+1/1024 = 0.10% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 393216
+KVM_OK
+
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+vol7b.raw: 15/32768 files (13.3% non-contiguous), 6284/32768 blocks
+Apagado y verificación ext4 OK

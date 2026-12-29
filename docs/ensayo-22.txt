@@ -1,0 +1,39 @@
+=== Flujo interactivo 0.22 (probar22.py) ===
+21:45:44 Sistema listo
+21:45:46 Pantalla de descarga mostrada
+21:45:46 Medio detectado: pantalla Listo con foco en el boton principal
+21:45:47 Navegacion por teclado Tab/flechas OK
+21:45:48 Resaltado al pasar el raton OK
+21:45:49 Boton Volver con raton regresa a la seleccion de red
+21:45:51 Verificacion iniciada con clic en el boton principal
+21:45:52 Cancelacion durante la verificacion OK
+21:46:12 Paquete Apple verificado (UI:OK)
+21:46:13 Pantalla de siguiente paso mostrada
+21:46:15 Fin QEMU 0
+
+=== Escenarios negativos 0.22 (probar22-errores.py) ===
+21:40:19 Sistema listo
+21:40:21 Descarga en espera
+21:40:21 Error de descarga mostrado
+21:40:22 Reintentar descarga con clic OK
+21:40:23 Volver a la red desde error de descarga OK
+21:40:24 Medio invalido detectado: pantalla Listo
+21:40:24 Error de verificacion mostrado
+21:40:25 Reintentar verificacion con clic OK
+21:40:25 Volver a Listo desde error OK
+21:40:26 Fin QEMU 0
+
+=== Wi-Fi virtual 0.22 (probar22-wifi.py) ===
+21:42:27 Lista Wi-Fi virtual mostrada
+21:42:32 Wi-Fi virtual conectado (INST:RED_OK)
+21:42:33 Fin QEMU 0
+
+=== Revision directa 0.22 (probar22-revisar.py) ===
+Revision directa abierta
+Revision directa verificada
+Fin QEMU 0
+PRUEBA_22_REVISAR_OK
+
+PRUEBA_22_OK: flujo interactivo con teclado, raton, cancelar y verificar
+PRUEBA_22_ERRORES_OK: descarga interrumpida y verificacion fallida con recuperacion
+PRUEBA_21_WIFI_OK: Wi-Fi virtual WPA2 y DHCP correctos

@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+[ "$(cat /sys/class/dmi/id/product_serial)" = MBTEST080 ]
+ap=$1
+sta=$2
+for d in "$ap" "$sta"; do
+ case "$(readlink -f /sys/class/net/$d/device)" in *mac80211_hwsim*|*hwsim*) ;; *) echo "Sin radio simulada"; exit 1;; esac
+done
+cat >/run/ap.conf <<CONF
+interface=$ap
+driver=nl80211
+ssid=MacBootLab
+hw_mode=g
+channel=6
+wpa=2
+wpa_key_mgmt=WPA-PSK
+wpa_passphrase=PruebaLocal090
+rsn_pairwise=CCMP
+CONF
+hostapd -B /run/ap.conf
+ifconfig "$ap" 192.0.2.1 netmask 255.255.255.0 up
+cat >/run/servidor.conf <<CONF
+interface $ap
+start 192.0.2.10
+end 192.0.2.15
+max_leases 6
+lease_file /run/leases
+option subnet 255.255.255.0
+option router 192.0.2.1
+option dns 192.0.2.1
+CONF
+touch /run/leases
+udhcpd -f /run/servidor.conf >/tmp/dhcp.log 2>&1 &
+sleep 2
+/bin/wifi "$sta" /run/sim.conf lab
+ip -4 addr show dev "$sta"|grep -q 'inet 192.0.2.1[0-5]/24'
+echo 'RedSim OK'

@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+umask 077
+dev=$1
+conf=$2
+if [ "${3:-}" = lab ]; then
+ ssid=MacBootLab
+ secret=PruebaLocal090
+else
+ printf 'Nombre Wi-Fi WPA2 Personal: '
+ IFS= read -r ssid
+ printf 'Clave de esta sesion: '
+ IFS= read -rs secret
+ echo
+fi
+[ -n "$ssid" ] && [ "${#ssid}" -le 32 ] || exit 1
+psk=$(wpa_passphrase "$ssid" "$secret" | awk '/^[[:space:]]*psk=/{print substr($0,index($0,"=")+1)}')
+unset secret
+[ "${#psk}" = 64 ] || { echo "Se requieren entre 8 y 63 caracteres"; exit 1; }
+hex=$(printf '%s' "$ssid" |od -An -tx1 |tr -d ' \n')
+{
+ echo ctrl_interface=/run/wpa_supplicant
+ echo 'network={'
+ echo "ssid=$hex"
+ echo 'proto=RSN'
+ echo 'key_mgmt=WPA-PSK'
+ echo 'pairwise=CCMP'
+ echo "psk=$psk"
+ echo '}'
+} >"$conf.new"
+mv "$conf.new" "$conf"
+unset psk
+wpa_cli -i "$dev" reconfigure |grep -q OK
+wpa_cli -i "$dev" reassociate >/dev/null
+for i in $(seq 1 16); do
+ sleep 1
+ if wpa_cli -i "$dev" status |grep -q '^wpa_state=COMPLETED'; then
+  echo 'WPA2 OK'
+  if [ -f /run/dhcp.pid ]; then kill "$(cat /run/dhcp.pid)" 2>/dev/null || true; sleep 1; fi
+  udhcpc -n -i "$dev" -p /run/dhcp.pid -s /bin/lease -t 4 -T 2
+  ip -4 addr show dev "$dev" |grep -q 'inet '
+  echo 'DHCP OK'
+  exit 0
+ fi
+done
+echo 'No se pudo autenticar'
+exit 1

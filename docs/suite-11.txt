@@ -1,0 +1,70 @@
+QEMU emulator version 11.1.90
+Copyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+No errors were found on the image.
+Image end offset: 262144
+By default a VM gets the only GPU, or, of several, a discrete GPU before an integrated one.
+ 1. NVIDIA GeForce GTX 1650  [10de:1f9d]  /usr/share/vulkan/icd.d/nvidia_icd.json
+ 2. AMD Radeon Graphics (RADV RENOIR)  [1002:1638]  /usr/share/vulkan/icd.d/radeon_icd.json
+ 3. llvmpipe (LLVM 22.1.2, 256 bits)  [10005:0000]  /usr/share/vulkan/icd.d/lvp_icd.json
+Give a VM one with: reims-ctl set NAME --gpu NUMBER
+If your screen is plugged into a different GPU than the VM's, the window system copies every frame across to it over the VM's GPU's link: an RTX 3090 in a PCIe 3.0 x4 slot spends about 16 ms a frame on it at 3648 x 2039.
+12:22:43 VirtIO, 2 vCPU, ciclo 1
+
+RadioSim OK
+ApagarSim OK
+EncenderSim OK
+EstadoSim OK
+WiFiSim OK
+wlan0: interface state UNINITIALIZED->ENABLED
+wlan0: AP-ENABLED 
+WPA2 OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 192.0.2.14, server 192.0.2.1
+udhcpc: lease of 192.0.2.14 obtained from 192.0.2.1, lease time 864000
+DHCP OK
+RedSim OK
+AudioSim OK
+SIM_FIN
+
+Vulkan software y Cage OK
+
+name "reims-graphics-pci", bus PCI, desc "reims-graphics GPU"
+RAM 1024 MiB, 1 vCPU
+Linux invitado 7.3.11-arch1-2
+0+1 records in
+1+0 records out
+ESCRITURA_OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+default via 10.0.2.2 dev eth0 
+10.0.2.0/24 dev eth0 scope link  src 10.0.2.15 
+DHCP_INVITADO_OK
+NAT_OK
+[    3.224893][   T95] reboot: Power down
+Linux invitado 7.3.11-arch1-2
+LECTURA_OK
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+default via 10.0.2.2 dev eth0 
+10.0.2.0/24 dev eth0 scope link  src 10.0.2.15 
+DHCP_INVITADO_OK
+NAT_OK
+[    3.244063][   T95] reboot: Power down
+No errors were found on the image.
+1/1024 = 0.10% allocated, 0.00% fragmented, 0.00% compressed clusters
+Image end offset: 393216
+KVM_OK
+
+OK UEFI, servicios, simulación, apagado y registro del kernel

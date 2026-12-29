@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+cd /run/invitado/vm
+export HOME=/run/report PATH=/bin
+[ "$(id -u)" = 1101 ]
+qemu-system-x86_64 -device help | grep reims-graphics-pci
+phases="guardar leer"
+if [ "$1" = vol ]; then
+ if [ -f prueba.qcow2 ]; then phases=leer; else phases=guardar; fi
+fi
+if [ "$phases" != leer ]; then qemu-img create -q -f qcow2 prueba.qcow2 64M; fi
+resources=$(macboot lab)
+set -- $resources
+echo "RAM $1 MiB, $2 vCPU"
+mkdir -p /run/report/natweb
+echo MACBOOT-NAT-10 >/run/report/natweb/marca
+busybox httpd -f -p 127.0.0.1:8080 -h /run/report/natweb &
+httpd_pid=$!
+trap 'kill "$httpd_pid" 2>/dev/null || true' EXIT
+for fase in $phases; do
+ cd /run
+ timeout -k 4 35 qemu-system-x86_64 -L /bios -machine q35,sata=off -accel kvm -cpu host -smp "$2" -m "$1" -nodefaults -display none -netdev user,id=nat -device virtio-net-pci,netdev=nat -serial stdio -monitor none -no-reboot -kernel /guest/vmlinuz -initrd /guest/init.gz -append "console=ttyS0 panic=1 quiet fase=$fase" -drive if=none,id=d,file=/run/invitado/vm/prueba.qcow2,format=qcow2 -device virtio-blk-pci,drive=d,serial=MBTEST060 >"/run/report/$fase.log"
+ cd /run/invitado/vm
+ cat "/run/report/$fase.log"
+done
+if [ "$phases" != leer ]; then grep -q ESCRITURA_OK /run/report/guardar.log; fi
+if [ "$phases" != guardar ]; then grep -q LECTURA_OK /run/report/leer.log; fi
+for fase in $phases; do
+ grep -q DHCP_INVITADO_OK "/run/report/$fase.log"
+ grep -q NAT_OK "/run/report/$fase.log"
+done
+qemu-img check prueba.qcow2

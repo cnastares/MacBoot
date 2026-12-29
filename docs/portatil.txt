@@ -1,0 +1,13 @@
+Bateria 100% Full
+Cargador conectado: 1
+amdgpu 58.0 C
+k10temp 78.0 C
+nvme 41.9 C
+acpitz 65.0 C
+bluetooth bloqueo software=0 fisico=0
+wlan bloqueo software=0 fisico=0
+MX Keys: conectado
+MX Master 4: vinculado sin conexion
+WH-CH720N: vinculado sin conexion
+REDMI Buds 8 Pro: vinculado sin conexion
+LG RNC7: sin vinculo detectado
