@@ -1,5 +1,7 @@
 # MacBoot 0.23 · Menú gráfico y selección sencilla en QEMU
 
+Repositorio: https://github.com/cnastares/MacBoot · Descargas y artefactos: https://github.com/cnastares/MacBoot/releases
+
 El modo normal conserva la prueba en RAM. El comprobador de persistencia añade un volumen virtual separado que permanece entre apagados de MacBoot. La imagen sigue siendo experimental.
 
 Consultar docs en orden numérico. El ejecutable x86-64 se compiló en Ubuntu. Para reproducir con Rust edición 2024 desde este directorio, sin sudo, ejecutar
